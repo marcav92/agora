@@ -50,7 +50,7 @@ export default function SessionPanel({ session, onFork, onSendMessage, onRemove 
             onClick={() => setShowTerminal((v) => !v)}
             title="Toggle thread history"
           >
-            ▤
+            &gt;_
           </button>
           <span className="session-status">{session.status}</span>
           {onRemove && (
@@ -83,6 +83,7 @@ export default function SessionPanel({ session, onFork, onSendMessage, onRemove 
         {showTerminal && (
           <TerminalPanel
             activities={session.activities}
+            onSendMessage={handleSendMessage}
             onClose={() => setShowTerminal(false)}
           />
         )}
