@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Activity } from '../types/session';
 
 const typeColors: Record<string, string> = {
@@ -21,15 +21,26 @@ const typePrefix: Record<string, string> = {
 
 interface TerminalPanelProps {
   activities: Activity[];
+  onSendMessage: (message: string) => void;
   onClose: () => void;
 }
 
-export default function TerminalPanel({ activities, onClose }: TerminalPanelProps) {
+export default function TerminalPanel({ activities, onSendMessage, onClose }: TerminalPanelProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [input, setInput] = useState('');
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activities.length]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (input.trim()) {
+      onSendMessage(input.trim());
+      setInput('');
+    }
+  };
 
   return (
     <div className="terminal-panel">
@@ -51,6 +62,17 @@ export default function TerminalPanel({ activities, onClose }: TerminalPanelProp
         ))}
         <div ref={bottomRef} />
       </div>
+      <form className="terminal-prompt" onSubmit={handleSubmit}>
+        <span className="terminal-prompt-prefix">$</span>
+        <input
+          ref={inputRef}
+          className="terminal-prompt-input"
+          type="text"
+          placeholder="Send a message..."
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+        />
+      </form>
     </div>
   );
 }
