@@ -14,6 +14,7 @@ interface ActivityNodeData {
   onShowDetail?: (label: string, content: string) => void;
   activityId: string;
   isLast?: boolean;
+  isActive?: boolean;
   [key: string]: unknown;
 }
 
@@ -127,7 +128,7 @@ function ActivityNode({ data }: NodeProps) {
 
   return (
     <div
-      className="activity-node"
+      className={`activity-node ${nodeData.isActive ? 'node-pulsing' : ''}`}
       style={{ borderLeftColor: color }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

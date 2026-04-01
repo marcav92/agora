@@ -1,11 +1,12 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { AgentSession } from '../types/session';
 import SessionPanel from './SessionPanel';
+import DirPicker from './DirPicker';
 
 interface DashboardProps {
   sessions: AgentSession[];
   isConnected: boolean;
-  onCreateSession: (name: string, prompt: string) => void;
+  onCreateSession: (name: string, prompt: string, cwd?: string) => void;
   onSendMessage: (threadId: string, prompt: string) => void;
   onFork: (sourceThreadId: string, activityId: string, prompt: string) => void;
   onRemoveSession: (threadId: string) => void;
@@ -73,6 +74,8 @@ export default function Dashboard({
   const [showNewForm, setShowNewForm] = useState(false);
   const [newName, setNewName] = useState('');
   const [newMessage, setNewMessage] = useState('');
+  const [newCwd, setNewCwd] = useState('');
+  const [showDirPicker, setShowDirPicker] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   const openNewForm = () => {
@@ -82,9 +85,10 @@ export default function Dashboard({
 
   const submitNewSession = () => {
     if (newName.trim() && newMessage.trim()) {
-      onCreateSession(newName.trim(), newMessage.trim());
+      onCreateSession(newName.trim(), newMessage.trim(), newCwd.trim() || undefined);
       setNewName('');
       setNewMessage('');
+      setNewCwd('');
       setShowNewForm(false);
     }
   };
@@ -92,6 +96,7 @@ export default function Dashboard({
   const cancelNewForm = () => {
     setNewName('');
     setNewMessage('');
+    setNewCwd('');
     setShowNewForm(false);
   };
 
@@ -158,6 +163,15 @@ export default function Dashboard({
               if (e.key === 'Escape') cancelNewForm();
             }}
           />
+          <button
+            className="new-session-cwd-btn"
+            type="button"
+            onClick={() => setShowDirPicker(true)}
+            title={newCwd || 'Default working directory'}
+          >
+            <span className="cwd-btn-icon">📁</span>
+            {newCwd ? newCwd.split('/').pop() : 'cwd'}
+          </button>
           <input
             className="new-session-input new-session-message"
             type="text"
@@ -180,6 +194,14 @@ export default function Dashboard({
             Cancel
           </button>
         </div>
+      )}
+
+      {showDirPicker && (
+        <DirPicker
+          value={newCwd}
+          onSelect={setNewCwd}
+          onClose={() => setShowDirPicker(false)}
+        />
       )}
 
       <div

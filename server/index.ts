@@ -1,3 +1,6 @@
+import { readdir, stat } from 'fs/promises';
+import { join } from 'path';
+import { homedir } from 'os';
 import express from 'express';
 import { createServer } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -24,8 +27,24 @@ function broadcast(msg: ServerMessage) {
 
 const sessionManager = new SessionManager(broadcast, DEFAULT_CWD);
 
+app.use(express.json());
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
+});
+
+app.get('/api/dirs', async (req, res) => {
+  const dir = (req.query.path as string) || homedir();
+  try {
+    const entries = await readdir(dir, { withFileTypes: true });
+    const dirs = entries
+      .filter(e => e.isDirectory() && !e.name.startsWith('.'))
+      .map(e => ({ name: e.name, path: join(dir, e.name) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    res.json({ current: dir, dirs });
+  } catch {
+    res.json({ current: dir, dirs: [] });
+  }
 });
 
 wss.on('connection', (ws) => {

@@ -15,6 +15,10 @@ interface ManagedSession {
   startedAt: string;
   cwd: string;
   abortController?: AbortController;
+  /** Maps task_id → child threadId for sub-agent tracking */
+  childThreads: Map<string, string>;
+  /** Maps tool_use_id → task_id for routing messages to child threads */
+  toolUseToTask: Map<string, string>;
 }
 
 export class SessionManager {
@@ -48,6 +52,8 @@ export class SessionManager {
       }],
       startedAt: new Date().toISOString(),
       cwd: cwd ?? this.defaultCwd,
+      childThreads: new Map(),
+      toolUseToTask: new Map(),
     };
     this.sessions.set(threadId, session);
 
@@ -123,6 +129,8 @@ export class SessionManager {
       },
       startedAt: new Date().toISOString(),
       cwd: source.cwd,
+      childThreads: new Map(),
+      toolUseToTask: new Map(),
     };
     this.sessions.set(threadId, session);
 
@@ -183,6 +191,69 @@ export class SessionManager {
     return lines.join('\n');
   }
 
+  private createChildThread(
+    parent: ManagedSession,
+    taskId: string,
+    description: string,
+    prompt?: string,
+    toolUseId?: string,
+  ): ManagedSession {
+    const threadId = `agent-${++this.nextId}-${Date.now()}`;
+
+    // Track the mapping
+    parent.childThreads.set(taskId, threadId);
+    if (toolUseId) {
+      parent.toolUseToTask.set(toolUseId, taskId);
+    }
+
+    // Add a note to the parent that a sub-agent was launched
+    const launchActivity: Activity = {
+      id: `${parent.threadId}-launch-${taskId}`,
+      type: 'tool_call',
+      timestamp: new Date().toISOString(),
+      label: 'Agent',
+      toolName: 'Agent',
+      detail: description,
+    };
+    parent.activities.push(launchActivity);
+    this.broadcast({ type: 'activity_added', threadId: parent.threadId, activity: launchActivity });
+
+    const child: ManagedSession = {
+      threadId,
+      sdkSessionId: undefined,
+      name: description,
+      status: 'active',
+      activities: [
+        {
+          id: `${threadId}-prompt`,
+          type: 'prompt',
+          timestamp: new Date().toISOString(),
+          label: 'Agent Task',
+          detail: prompt ?? description,
+          fullDetail: prompt && prompt.length > 120 ? prompt : undefined,
+        },
+      ],
+      forkedFrom: {
+        sessionId: parent.threadId,
+        sessionName: parent.name,
+        activityId: launchActivity.id,
+      },
+      startedAt: new Date().toISOString(),
+      cwd: parent.cwd,
+      childThreads: new Map(),
+      toolUseToTask: new Map(),
+    };
+
+    this.sessions.set(threadId, child);
+    this.broadcast({
+      type: 'session_created',
+      requestId: `auto-${threadId}`,
+      session: this.toAgentSession(child),
+    });
+
+    return child;
+  }
+
   private async runQuery(session: ManagedSession, prompt: string, forceNew = false): Promise<void> {
     const abortController = new AbortController();
     session.abortController = abortController;
@@ -223,8 +294,100 @@ export class SessionManager {
           console.log(`[agora] Session ${session.threadId} got SDK session: ${session.sdkSessionId}`);
         }
 
-        console.log(`[agora] ${session.threadId} msg: ${msg.type}${('subtype' in msg) ? `.${(msg as any).subtype}` : ''}`);
+        const msgAny = msg as any;
+        console.log(`[agora] ${session.threadId} msg: ${msg.type}${('subtype' in msg) ? `.${msgAny.subtype}` : ''}${msgAny.parent_tool_use_id ? ` (child)` : ''}`);
 
+        // --- Sub-agent detection ---
+
+        // task_started → create a child thread
+        if (msg.type === 'system' && msgAny.subtype === 'task_started' && msgAny.task_id) {
+          const childThread = this.createChildThread(
+            session,
+            msgAny.task_id,
+            msgAny.description ?? 'Sub-agent',
+            msgAny.prompt,
+            msgAny.tool_use_id,
+          );
+          console.log(`[agora] Sub-agent started: ${childThread.threadId} (task ${msgAny.task_id})`);
+          continue;
+        }
+
+        // task_progress → add activity to child thread
+        if (msg.type === 'system' && msgAny.subtype === 'task_progress' && msgAny.task_id) {
+          const childId = session.childThreads.get(msgAny.task_id);
+          if (childId) {
+            const child = this.sessions.get(childId);
+            if (child && msgAny.summary) {
+              const activity: Activity = {
+                id: `${childId}-progress-${Date.now()}`,
+                type: 'response',
+                timestamp: new Date().toISOString(),
+                label: `Progress (${msgAny.last_tool_name ?? 'working'})`,
+                detail: msgAny.summary.length > 120 ? msgAny.summary.slice(0, 117) + '...' : msgAny.summary,
+                fullDetail: msgAny.summary.length > 120 ? msgAny.summary : undefined,
+              };
+              child.activities.push(activity);
+              this.broadcast({ type: 'activity_added', threadId: childId, activity });
+            }
+          }
+          continue;
+        }
+
+        // task_notification → complete child thread
+        if (msg.type === 'system' && msgAny.subtype === 'task_notification' && msgAny.task_id) {
+          const childId = session.childThreads.get(msgAny.task_id);
+          if (childId) {
+            const child = this.sessions.get(childId);
+            if (child) {
+              if (msgAny.summary) {
+                const activity: Activity = {
+                  id: `${childId}-result-${Date.now()}`,
+                  type: msgAny.status === 'completed' ? 'response' : 'error',
+                  timestamp: new Date().toISOString(),
+                  label: msgAny.status === 'completed' ? 'Result' : 'Error',
+                  detail: msgAny.summary.length > 120 ? msgAny.summary.slice(0, 117) + '...' : msgAny.summary,
+                  fullDetail: msgAny.summary.length > 120 ? msgAny.summary : undefined,
+                };
+                child.activities.push(activity);
+                this.broadcast({ type: 'activity_added', threadId: childId, activity });
+              }
+              child.status = msgAny.status === 'completed' ? 'completed' : 'error';
+              this.broadcast({ type: 'session_status', threadId: childId, status: child.status });
+              console.log(`[agora] Sub-agent ${childId} finished: ${msgAny.status}`);
+            }
+          }
+          // Also add a note to the parent
+          const parentActivity: Activity = {
+            id: `${session.threadId}-taskdone-${Date.now()}`,
+            type: msgAny.status === 'completed' ? 'tool_result' : 'error',
+            timestamp: new Date().toISOString(),
+            label: `Agent ${msgAny.status}`,
+            detail: msgAny.summary?.length > 120 ? msgAny.summary.slice(0, 117) + '...' : (msgAny.summary ?? msgAny.status),
+            fullDetail: msgAny.summary?.length > 120 ? msgAny.summary : undefined,
+          };
+          session.activities.push(parentActivity);
+          this.broadcast({ type: 'activity_added', threadId: session.threadId, activity: parentActivity });
+          continue;
+        }
+
+        // Messages from sub-agents (parent_tool_use_id set) → route to child thread
+        if (msgAny.parent_tool_use_id && session.toolUseToTask.has(msgAny.parent_tool_use_id)) {
+          const taskId = session.toolUseToTask.get(msgAny.parent_tool_use_id)!;
+          const childId = session.childThreads.get(taskId);
+          if (childId) {
+            const child = this.sessions.get(childId);
+            if (child) {
+              const activities = mapSdkMessage(childId, msg as SDKMessage);
+              for (const activity of activities) {
+                child.activities.push(activity);
+                this.broadcast({ type: 'activity_added', threadId: childId, activity });
+              }
+              continue;
+            }
+          }
+        }
+
+        // --- Normal message handling for parent thread ---
         const activities = mapSdkMessage(session.threadId, msg as SDKMessage);
         for (const activity of activities) {
           session.activities.push(activity);

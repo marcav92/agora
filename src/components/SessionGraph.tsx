@@ -164,6 +164,7 @@ export default function SessionGraph({ session, onFork, onSendMessage, onShowDet
           durationMs: activity.durationMs,
           activityId: activity.id,
           isLast,
+          isActive: isLast && session.status === 'active',
           onFork,
           onSendMessage: isLast ? onSendMessage : undefined,
           onShowDetail: activity.fullDetail ? onShowDetail : undefined,
@@ -185,7 +186,6 @@ export default function SessionGraph({ session, onFork, onSendMessage, onShowDet
           source: session.activities[i - 1].id,
           target: activity.id,
           type: 'smoothstep',
-          animated: isLast && session.status === 'active',
           style: { stroke: '#475569', strokeWidth: 2 },
         });
       }
