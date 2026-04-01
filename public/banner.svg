@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" width="720" height="200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1a2332"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e0e7ff"/>
+    </linearGradient>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="70%">
+      <stop offset="50%" stop-color="transparent"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.25"/>
+    </radialGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#334155" stroke-width="0.4" opacity="0.25"/>
+    </pattern>
+    <style>
+      @keyframes pulse{0%,100%{r:11;fill-opacity:1}50%{r:13;fill-opacity:.85}}
+      @keyframes ring{0%,100%{r:20;stroke-opacity:.12}50%{r:26;stroke-opacity:.04}}
+      @keyframes flow{from{stroke-dashoffset:16}to{stroke-dashoffset:0}}
+      .nd{animation:pulse 3s ease-in-out infinite}
+      .rg{animation:ring 3s ease-in-out infinite}
+      .fl{stroke-dasharray:4 4;animation:flow 2s linear infinite}
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="200" rx="16" fill="url(#bg)"/>
+  <rect width="720" height="200" rx="16" fill="url(#grid)"/>
+  <rect width="720" height="200" rx="16" fill="url(#vignette)"/>
+  <rect x=".5" y=".5" width="719" height="199" rx="16" fill="none" stroke="#334155"/>
+
+  <!-- Decorative dots -->
+  <circle cx="560" cy="38" r="2.5" fill="#6366f1" opacity=".07"/>
+  <circle cx="620" cy="65" r="2" fill="#a855f7" opacity=".06"/>
+  <circle cx="585" cy="155" r="2" fill="#22c55e" opacity=".06"/>
+  <circle cx="660" cy="135" r="2.5" fill="#3b82f6" opacity=".07"/>
+  <circle cx="530" cy="105" r="1.5" fill="#818cf8" opacity=".04"/>
+  <circle cx="690" cy="48" r="1.5" fill="#34d399" opacity=".04"/>
+  <circle cx="500" cy="160" r="1.5" fill="#60a5fa" opacity=".03"/>
+
+  <!-- Faint decorative edges -->
+  <line x1="558" y1="40" x2="618" y2="67" stroke="#6366f1" stroke-width=".5" opacity=".04"/>
+  <line x1="585" y1="153" x2="658" y2="133" stroke="#3b82f6" stroke-width=".5" opacity=".04"/>
+
+  <!-- ── Icon ── centered at (88, 100) -->
+  <g transform="translate(88,100)">
+    <!-- Flowing edges -->
+    <line x1="0" y1="-38" x2="0" y2="-16" stroke="#818cf8" stroke-width="2.5" stroke-linecap="round" opacity=".5" class="fl"/>
+    <path d="M-5 10 Q-19 28-30 42" stroke="#34d399" stroke-width="2" stroke-linecap="round" fill="none" opacity=".35" class="fl"/>
+    <path d="M 5 10 Q 19 28 30 42" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" fill="none" opacity=".35" class="fl"/>
+
+    <!-- Glow -->
+    <circle r="24" fill="url(#glow)"/>
+    <circle r="20" fill="none" stroke="#6366f1" stroke-width="1" class="rg"/>
+
+    <!-- Nodes -->
+    <circle cy="-48" r="9" fill="#a855f7"/>
+    <circle r="11" fill="#6366f1" class="nd"/>
+    <circle cx="-32" cy="50" r="7" fill="#22c55e"/>
+    <circle cx="32" cy="50" r="7" fill="#3b82f6"/>
+
+    <!-- Accent motes -->
+    <circle cx="-12" cy="24" r="1.5" fill="#818cf8" opacity=".2"/>
+    <circle cx="12" cy="24" r="1.5" fill="#818cf8" opacity=".2"/>
+  </g>
+
+  <!-- ── Text ── -->
+  <text x="175" y="90"
+        font-family="system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
+        font-size="56" font-weight="800" fill="url(#title)" letter-spacing=".18em">AGORA</text>
+  <text x="179" y="122"
+        font-family="system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
+        font-size="15" fill="#94a3b8" letter-spacing=".03em">Real-time session visualizer for the Claude Agent SDK</text>
+</svg>

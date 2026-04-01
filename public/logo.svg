@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Edges -->
+  <line x1="32" y1="16" x2="32" y2="24" stroke="#818cf8" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+  <path d="M28 38 Q19 46 13 51" stroke="#34d399" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+  <path d="M36 38 Q45 46 51 51" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+
+  <!-- Glow -->
+  <circle cx="32" cy="32" r="16" fill="url(#glow)"/>
+
+  <!-- Nodes -->
+  <circle cx="32" cy="10" r="6" fill="#a855f7"/>
+  <circle cx="32" cy="32" r="8" fill="#6366f1"/>
+  <circle cx="12" cy="54" r="5.5" fill="#22c55e"/>
+  <circle cx="52" cy="54" r="5.5" fill="#3b82f6"/>
+</svg>
